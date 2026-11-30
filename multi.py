@@ -89,6 +89,10 @@ t("  touch(p); save(); renderListBody(); renderSidebar();\n}\nfunction onPropFie
 
 # Desfazer (⌘Z / Ctrl+Z) e refazer: o save() avisa o histórico antes de gravar (pedido do Samuel, 27/11/2026).
 t("function save() {\n  dirty = true;", "function save() {\n  window.Desfazer && window.Desfazer.antes();\n  dirty = true;")
+
+# Editor: cada instância se registra, para o Ctrl+A de "tudo" achar o editor do bloco (pedido do Samuel, 30/11/2026).
+t("    this.slash = null; this.slashEl = null; this.dragId = null; this.dropTarget = null;\n",
+  "    this.slash = null; this.slashEl = null; this.dragId = null; this.dropTarget = null;\n    (window.__editores ||= new Set()).add(this);\n")
 open('base.html', 'w', encoding='utf-8').write(s)
 print('base.html gerado')
 
@@ -367,3 +371,67 @@ i = s.rindex('</body>')
 s = s[:i] + JS5 + s[i:]
 open('base.html', 'w', encoding='utf-8').write(s)
 print('desfazer posto')
+
+# Ctrl+A / ⌘A como no Notion: o 1º seleciona o bloco; o 2º (ou o 1º com o bloco já todo selecionado) seleciona o texto
+# inteiro. Com tudo selecionado: copiar, recortar, apagar, digitar por cima e ⌘B, ⌘I, ⌘U valem para todos os blocos.
+JS6 = """
+<script>
+(function () {
+  const css = document.createElement('style');
+  css.textContent = '.editor.tudo .blk .bc{background:color-mix(in srgb,#3B82F6 22%,transparent);border-radius:4px}.editor.tudo .blk{caret-color:transparent}';
+  document.head.appendChild(css);
+  let ativo = null; // { ed, root }
+  const edDe = el => { for (const e of (window.__editores || [])) if (e.root && e.root.isConnected && e.root.contains(el)) return e; return null; };
+  const sair = () => { if (ativo) { ativo.root.classList.remove('tudo'); ativo = null; } };
+  const texto = ed => ed.blocks.filter(b => TEXTUAL.has(b.type)).map(b => { const d = document.createElement('div'); d.innerHTML = sanitize(b.text || ''); return d.textContent; }).join('\\n');
+  const html = ed => ed.blocks.filter(b => TEXTUAL.has(b.type)).map(b => '<p>' + sanitize(b.text || '') + '</p>').join('');
+  function limpar(ed, inicio) {
+    ed.blocks.splice(0, ed.blocks.length, B('text', inicio ? esc(inicio) : ''));
+    ed.render(); ed.changed(); const id = ed.blocks[0].id; sair(); ed.focus(id, 'end');
+  }
+  function envolver(ed, tag) {
+    const tb = ed.blocks.filter(b => TEXTUAL.has(b.type) && (b.text || '').trim());
+    const re = new RegExp('^<' + tag + '>([\\\\s\\\\S]*)</' + tag + '>$', 'i');
+    const todos = tb.length && tb.every(b => re.test(b.text));
+    tb.forEach(b => { b.text = todos ? b.text.replace(re, '$1') : '<' + tag + '>' + b.text + '</' + tag + '>'; });
+    ed.render(); ed.changed(); ed.root.classList.add('tudo');
+  }
+  document.addEventListener('keydown', e => {
+    const mod = e.metaKey || e.ctrlKey, k = (e.key || '').toLowerCase();
+    if (ativo) {
+      const ed = ativo.ed;
+      if (!ed.root.isConnected) { ativo = null; return; }
+      if (mod && k === 'a') { e.preventDefault(); return; }
+      if (mod && (k === 'c' || k === 'x')) {
+        e.preventDefault();
+        const t = texto(ed), h = html(ed);
+        try { navigator.clipboard.write([new ClipboardItem({ 'text/plain': new Blob([t], { type: 'text/plain' }), 'text/html': new Blob([h], { type: 'text/html' }) })]); } catch (x) { navigator.clipboard.writeText(t); }
+        if (k === 'x') limpar(ed); else toast('Texto inteiro copiado');
+        return;
+      }
+      if (mod && (k === 'b' || k === 'i' || k === 'u')) { e.preventDefault(); envolver(ed, k === 'b' ? 'b' : k === 'i' ? 'i' : 'u'); return; }
+      if (k === 'backspace' || k === 'delete') { e.preventDefault(); limpar(ed); return; }
+      if (k === 'escape') { e.preventDefault(); sair(); return; }
+      if (!mod && !e.altKey && e.key.length === 1) { e.preventDefault(); limpar(ed, e.key); return; }
+      if (['shift', 'meta', 'control', 'alt'].includes(k)) return;
+      sair(); return;
+    }
+    if (!mod || k !== 'a' || e.altKey || e.shiftKey) return;
+    const el = document.activeElement && document.activeElement.closest && document.activeElement.closest('.editor .bc[contenteditable]');
+    if (!el) return;
+    const ed = edDe(el); if (!ed || ed.blocks.length < 2) return; // um bloco só: o Ctrl+A normal já pega tudo
+    const s = getSelection();
+    const cheio = !s.isCollapsed && s.toString().trim() === el.textContent.trim() && el.textContent.trim() !== '';
+    if (!cheio && el.textContent.trim()) return; // 1º Ctrl+A: o navegador seleciona o bloco
+    e.preventDefault();
+    s.removeAllRanges(); ed.root.classList.add('tudo'); ativo = { ed, root: ed.root };
+  }, true);
+  document.addEventListener('mousedown', e => { if (ativo && !e.target.closest('.fbar')) sair(); }, true);
+})();
+</script>
+"""
+s = open('base.html', encoding='utf-8').read()
+i = s.rindex('</body>')
+s = s[:i] + JS6 + s[i:]
+open('base.html', 'w', encoding='utf-8').write(s)
+print('ctrl+a do texto inteiro posto')
