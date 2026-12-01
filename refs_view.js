@@ -12,5 +12,6 @@ function viewRefs() {
       <button class="btn primary" data-ref-act="add">${icon('plus')} Adicionar referência</button></div>
     <div class="ref-bar"><div class="search">${icon('search', 15)}<input id="ref-q" placeholder="Buscar nota, link ou tag…" value="${esc(R.q)}"></div>
       <div class="chips"><button class="chip ${R.tag === 'all' ? 'on' : ''}" data-ref-tag="all">Todas</button>${tags.map(t => `<button class="chip ${R.tag === t ? 'on' : ''}" data-ref-tag="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>
+    <div class="ref-anot"><div class="ref-anot-t">${icon('edit', 14)} Anotações</div><textarea id="ref-anot" placeholder="Ideias, direção visual, o que a equipe quer buscar nas referências…">${esc(state.refsAnot || '')}</textarea></div>
     ${lista.length ? `<div class="ref-grid">${lista.map(card).join('')}</div>` : `<div class="ref-vazio">${icon('image', 30)}<p>${refs.length ? 'Nenhuma referência com esse filtro.' : 'Nenhuma referência ainda. Cole uma imagem com ⌘V, arraste uma imagem para cá ou clique em Adicionar referência.'}</p></div>`}`;
 }

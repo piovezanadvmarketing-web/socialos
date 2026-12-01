@@ -7,6 +7,7 @@
     '.ref-vazio{border:2px dashed var(--border);border-radius:16px;padding:60px 20px;text-align:center;color:var(--muted)}.view-refs.soltar .ref-grid,.view-refs.soltar .ref-vazio{outline:3px dashed var(--accent);outline-offset:6px;border-radius:14px}' +
     '.ref-modal{position:fixed;inset:0;z-index:150;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:24px}.ref-box{background:var(--panel);color:var(--text);border-radius:18px;max-width:880px;width:100%;max-height:92vh;overflow:auto;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(260px,1fr)}.ref-box .ver{background:#111;display:grid;place-items:center;min-height:300px}.ref-box .ver img{max-width:100%;max-height:88vh;display:block}' +
     '.ref-box form{padding:20px;display:grid;gap:12px;align-content:start}.ref-box label{display:grid;gap:4px;font:600 12.5px system-ui;color:var(--muted)}.ref-box input,.ref-box textarea{font:14px system-ui;color:var(--text);background:transparent;border:1px solid var(--border);border-radius:9px;padding:8px 10px}.ref-box textarea{min-height:90px;resize:vertical}.ref-box .linha{display:flex;gap:8px;flex-wrap:wrap}.ref-box button{border:1px solid var(--border);background:var(--panel);color:var(--text);border-radius:9px;padding:7px 12px;cursor:pointer;font:600 13px system-ui}.ref-box button.pri{background:var(--accent);border-color:var(--accent);color:#fff}.ref-box button.del{color:#c0392b;margin-left:auto}' +
+    '.ref-anot{margin:0 0 18px;border:1px solid var(--border);border-radius:14px;background:var(--panel);padding:10px 12px}.ref-anot-t{display:flex;align-items:center;gap:6px;font:600 12.5px system-ui;color:var(--muted);margin-bottom:6px}.ref-anot textarea{width:100%;min-height:90px;resize:vertical;border:0;outline:0;background:transparent;color:var(--text);font:14px/1.5 system-ui}' +
     '@media (max-width:760px){.ref-box{grid-template-columns:1fr}}';
   document.head.appendChild(css);
   const naAba = () => typeof ui !== 'undefined' && ui.view === 'refs';
@@ -88,6 +89,11 @@
     const t = e.target.closest('[data-ref-tag]'); if (t) { ui.refs.tag = t.dataset.refTag; renderMain(); return; }
     if (e.target.closest('.ref-link')) return;
     const c = e.target.closest('.ref-card'); if (c) { const r = state.refs.find(x => x.id === c.dataset.ref); if (r) abrir(r); }
+  });
+  // caixa de anotações da aba: grava a cada digitação, sem redesenhar (o foco fica no campo)
+  document.addEventListener('input', e => {
+    if (!naAba() || e.target.id !== 'ref-anot') return;
+    state.refsAnot = e.target.value; e.target.style.height = 'auto'; e.target.style.height = Math.min(480, e.target.scrollHeight + 2) + 'px'; save();
   });
   document.addEventListener('input', e => {
     if (!naAba() || e.target.id !== 'ref-q') return;
