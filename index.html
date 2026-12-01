@@ -1678,7 +1678,7 @@ function renderSidebar() {
   const s = state.settings; const done = doneSet();
   const late = state.posts.filter(p => isLate(p, done)).length;
   const active = state.posts.filter(p => !isDone(p, done)).length;
-  const nav = [['dashboard', 'Dashboard', 'dashboard', late ? `<span class="nav-count bad" title="Posts atrasados">${late}</span>` : ''], ['calendar', 'Calendário', 'calendar', ''], ['kanban', 'Kanban', 'kanban', `<span class="nav-count">${active}</span>`], ['list', 'Lista', 'list', ''], ['refs', 'Referências', 'image', `<span class="nav-count">${(state.refs || []).length || ''}</span>`], ['templates', 'Templates', 'template', '']];
+  const nav = [['dashboard', 'Dashboard', 'dashboard', late ? `<span class="nav-count bad" title="Posts atrasados">${late}</span>` : ''], ['calendar', 'Calendário', 'calendar', ''], ['kanban', 'Kanban', 'kanban', `<span class="nav-count">${active}</span>`], ['list', 'Lista', 'list', ''], ['stories', 'Stories', 'clock', `<span class="nav-count">${state.posts.filter(p => fmts(p).includes('Stories')).length || ''}</span>`], ['refs', 'Referências', 'image', `<span class="nav-count">${(state.refs || []).length || ''}</span>`], ['templates', 'Templates', 'template', '']];
   $('#sidebar').innerHTML = `
     <div class="brand">${logoHTML()}<div class="brand-txt"><div class="brand-name">${esc(s.appName)}</div>${s.brandSub ? `<div class="brand-sub">${esc(s.brandSub)}</div>` : ''}</div></div>
     <button class="btn primary w100 new-post" data-act="new-post">${icon('plus')} Novo post</button>
@@ -1715,7 +1715,7 @@ function renderMain() {
   if (ui.view === 'page' || ui.view === 'template') return renderDoc();
   const sameView = main.dataset.view === ui.view;
   const top = main.scrollTop; const left = $('.board')?.scrollLeft || 0;
-  const views = { dashboard: viewDashboard, calendar: viewCalendar, kanban: viewKanban, list: viewList, refs: viewRefs, templates: viewTemplates, settings: viewSettings };
+  const views = { dashboard: viewDashboard, calendar: viewCalendar, kanban: viewKanban, list: viewList, stories: viewList, refs: viewRefs, templates: viewTemplates, settings: viewSettings };
   main.innerHTML = `<div class="view view-${ui.view}">${(views[ui.view] || viewDashboard)()}</div>`;
   main.dataset.view = ui.view;
   if (sameView) { main.scrollTop = top; const bd = $('.board'); if (bd) bd.scrollLeft = left; } else main.scrollTop = 0;
@@ -1967,6 +1967,7 @@ function propText(p, col) {
 function listPosts() {
   const L = ui.list; const q = norm(L.q.trim());
   let list = filtered(state.posts);
+  list = ui.view === 'stories' ? list.filter(p => fmts(p).includes('Stories')) : list.filter(p => fmts(p).some(f => f !== 'Stories'));
   if (L.status !== 'all') list = list.filter(p => p.status === L.status);
   if (L.hideDone) { const done = doneSet(); list = list.filter(p => !isDone(p, done)); }
   if (q) list = list.filter(p => norm(`${p.title} ${p.caption} ${p.hashtags} ${fmtText(p)} ${netNames(p)} ${p.tags.map(t => getTag(t)?.name || '').join(' ')} ${customCols().map(c => propText(p, c)).join(' ')}`).includes(q));
@@ -2071,8 +2072,8 @@ function groupOptions() {
 function viewList() {
   const L = ui.list; const n = listPosts().length; const hidden = allCols().filter(c => c.hidden).length;
   return `
-  <header class="vh"><div><h1>Lista</h1><p class="sub">Todos os posts como banco de dados · clique no cabeçalho para editar a coluna, no <b>+</b> para criar uma nova.</p></div>
-    <div class="vh-actions"><button class="btn primary" data-act="new-post">${icon('plus')} Novo post</button></div></header>
+  <header class="vh"><div><h1>${ui.view === 'stories' ? 'Stories' : 'Lista'}</h1><p class="sub">${ui.view === 'stories' ? 'Só os stories, separados da Lista · eles aparecem também no Calendário, pela data e pelo horário.' : 'Todos os posts como banco de dados, menos os que são só stories (eles têm a aba Stories) · clique no cabeçalho para editar a coluna, no <b>+</b> para criar uma nova.'}</p></div>
+    <div class="vh-actions"><button class="btn primary" data-act="new-post">${icon('plus')} ${ui.view === 'stories' ? 'Novo story' : 'Novo post'}</button></div></header>
   <div class="ltools">
     <label class="lsearch">${icon('search', 14)}<input id="list-q" class="input" placeholder="Buscar título, legenda, hashtag…" value="${esc(L.q)}"></label>
     <select class="lselect" data-lopt="status" title="Filtrar por etapa"><option value="all">Todas as etapas</option>${state.columns.map(c => `<option value="${c.id}" ${L.status === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
@@ -2464,7 +2465,8 @@ const renderMainSoon = () => { clearTimeout(mainTimer); mainTimer = setTimeout(r
 function newPost(o = {}) {
   const status = o.status || state.columns[0].id;
   const network = (o.network && NETWORKS[o.network]) ? o.network : (ui.net !== 'all' && NETWORKS[ui.net] ? ui.net : Object.keys(NETWORKS)[0]);
-  const p = { id: uid(), title: '', network, format: NETWORKS[network].formats[0], date: o.date || '', time: '', status, caption: '', hashtags: '', image: '', blocks: [], tags: o.tags || [], done: false, order: nextOrder(status), createdAt: Date.now(), updatedAt: Date.now() };
+  const fmt0 = ui.view === 'stories' ? 'Stories' : (NETWORKS[network].formats.find(f => f !== 'Stories') || NETWORKS[network].formats[0]);
+  const p = { id: uid(), title: '', network, format: fmt0, formats: [fmt0], date: o.date || '', time: '', status, caption: '', hashtags: '', image: '', blocks: [], tags: o.tags || [], done: false, order: nextOrder(status), createdAt: Date.now(), updatedAt: Date.now() };
   state.posts.push(p); save();
   renderMain(); renderSidebar();
   openPost(p.id, true);
@@ -2774,7 +2776,7 @@ function go(h) {
 function route() {
   const h = location.hash.replace(/^#\/?/, '') || 'dashboard';
   const [v, id] = h.split('/');
-  ui.view = ['dashboard', 'calendar', 'kanban', 'list', 'refs', 'templates', 'settings', 'page', 'template'].includes(v) ? v : 'dashboard';
+  ui.view = ['dashboard', 'calendar', 'kanban', 'list', 'stories', 'refs', 'templates', 'settings', 'page', 'template'].includes(v) ? v : 'dashboard';
   ui.docId = id || null;
   closeMenu(); killSlash();
   if (ui.postId) { ui.postId = null; $('#modal-root').innerHTML = ''; }

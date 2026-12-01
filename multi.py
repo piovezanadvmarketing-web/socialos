@@ -101,6 +101,18 @@ t("list: viewList, templates: viewTemplates,", "list: viewList, refs: viewRefs, 
 t("  s.pages = (Array.isArray(s.pages) ? s.pages : [])",
   "  s.refs = (Array.isArray(s.refs) ? s.refs : []).filter(r => r && r.id);\n  s.pages = (Array.isArray(s.pages) ? s.pages : [])")
 t("function renderMain() {", open('refs_view.js', encoding='utf-8').read() + "\nfunction renderMain() {")
+
+# Lista de Stories (pedido do Samuel, 01/12/2026): aba própria, separada da Lista; o Calendário mostra os dois.
+# Post só de Stories sai da Lista normal; post com Stories e outro formato aparece nas duas.
+t("['refs', 'Referências',", "['stories', 'Stories', 'clock', `<span class=\"nav-count\">${state.posts.filter(p => fmts(p).includes('Stories')).length || ''}</span>`], ['refs', 'Referências',")
+t("['dashboard', 'calendar', 'kanban', 'list', 'refs',", "['dashboard', 'calendar', 'kanban', 'list', 'stories', 'refs',")
+t("list: viewList, refs: viewRefs,", "list: viewList, stories: viewList, refs: viewRefs,")
+t("  let list = filtered(state.posts);\n  if (L.status !== 'all')",
+  "  let list = filtered(state.posts);\n  list = ui.view === 'stories' ? list.filter(p => fmts(p).includes('Stories')) : list.filter(p => fmts(p).some(f => f !== 'Stories'));\n  if (L.status !== 'all')")
+t("<header class=\"vh\"><div><h1>Lista</h1><p class=\"sub\">Todos os posts como banco de dados · clique no cabeçalho para editar a coluna, no <b>+</b> para criar uma nova.</p></div>\n    <div class=\"vh-actions\"><button class=\"btn primary\" data-act=\"new-post\">${icon('plus')} Novo post</button></div></header>",
+  "<header class=\"vh\"><div><h1>${ui.view === 'stories' ? 'Stories' : 'Lista'}</h1><p class=\"sub\">${ui.view === 'stories' ? 'Só os stories, separados da Lista · eles aparecem também no Calendário, pela data e pelo horário.' : 'Todos os posts como banco de dados, menos os que são só stories (eles têm a aba Stories) · clique no cabeçalho para editar a coluna, no <b>+</b> para criar uma nova.'}</p></div>\n    <div class=\"vh-actions\"><button class=\"btn primary\" data-act=\"new-post\">${icon('plus')} ${ui.view === 'stories' ? 'Novo story' : 'Novo post'}</button></div></header>")
+t("  const p = { id: uid(), title: '', network, format: NETWORKS[network].formats[0],",
+  "  const fmt0 = ui.view === 'stories' ? 'Stories' : (NETWORKS[network].formats.find(f => f !== 'Stories') || NETWORKS[network].formats[0]);\n  const p = { id: uid(), title: '', network, format: fmt0, formats: [fmt0],")
 open('base.html', 'w', encoding='utf-8').write(s)
 print('base.html gerado')
 
