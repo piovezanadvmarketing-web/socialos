@@ -93,6 +93,14 @@ t("function save() {\n  dirty = true;", "function save() {\n  window.Desfazer &&
 # Editor: cada instância se registra, para o Ctrl+A de "tudo" achar o editor do bloco (pedido do Samuel, 30/11/2026).
 t("    this.slash = null; this.slashEl = null; this.dragId = null; this.dropTarget = null;\n",
   "    this.slash = null; this.slashEl = null; this.dragId = null; this.dropTarget = null;\n    (window.__editores ||= new Set()).add(this);\n")
+
+# Aba Referências (pedido da Iax pelo Samuel, 01/12/2026): mural de referências visuais, fora da lista de posts.
+t("['templates', 'Templates', 'template', '']", "['refs', 'Referências', 'image', `<span class=\"nav-count\">${(state.refs || []).length || ''}</span>`], ['templates', 'Templates', 'template', '']")
+t("['dashboard', 'calendar', 'kanban', 'list', 'templates', 'settings', 'page', 'template'].includes(v)", "['dashboard', 'calendar', 'kanban', 'list', 'refs', 'templates', 'settings', 'page', 'template'].includes(v)")
+t("list: viewList, templates: viewTemplates,", "list: viewList, refs: viewRefs, templates: viewTemplates,")
+t("  s.pages = (Array.isArray(s.pages) ? s.pages : [])",
+  "  s.refs = (Array.isArray(s.refs) ? s.refs : []).filter(r => r && r.id);\n  s.pages = (Array.isArray(s.pages) ? s.pages : [])")
+t("function renderMain() {", open('refs_view.js', encoding='utf-8').read() + "\nfunction renderMain() {")
 open('base.html', 'w', encoding='utf-8').write(s)
 print('base.html gerado')
 
@@ -435,3 +443,10 @@ i = s.rindex('</body>')
 s = s[:i] + JS6 + s[i:]
 open('base.html', 'w', encoding='utf-8').write(s)
 print('ctrl+a do texto inteiro posto')
+
+# Aba Referências: eventos (adicionar, colar, arrastar, abrir, editar, apagar), em refs_eventos.js
+s = open('base.html', encoding='utf-8').read()
+i = s.rindex('</body>')
+s = s[:i] + '<script>\n' + open('refs_eventos.js', encoding='utf-8').read() + '\n</script>\n' + s[i:]
+open('base.html', 'w', encoding='utf-8').write(s)
+print('aba de referências posta')

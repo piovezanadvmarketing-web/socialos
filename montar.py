@@ -67,6 +67,11 @@ const Nuvem = {
       daqui.delete(p.id);
     }
     m.posts = posts.concat([...daqui.values()]);
+    if (srv.refs || m.refs) {
+      const rq = new Map((m.refs || []).map(r => [r.id, r])); const refs = [];
+      for (const r of (srv.refs || [])) { const q = rq.get(r.id); refs.push(q && (q.updatedAt || 0) >= (r.updatedAt || 0) ? q : r); rq.delete(r.id); }
+      m.refs = refs.concat([...rq.values()]);
+    }
     return m;
   },
   async _gravar(st) {
