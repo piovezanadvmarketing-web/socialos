@@ -75,7 +75,7 @@ t("formats: ['Post', 'Vídeo'], limit: 2200 };", "formats: [...FORMATOS], limit:
 # Lista: ordem arrastada (pedido do Samuel, 26/11/2026). p.lorder guarda a posição; a ordem padrão da lista é a arrastada,
 # e quem ainda não foi arrastado segue pela data, como antes.
 t("    date: byDate,\n    time:", "    manual: (a, b) => ((a.lorder ?? 1e15) - (b.lorder ?? 1e15)) || byDate(a, b),\n    date: byDate,\n    time:")
-t("group: 'none', sort: 'date', dir: 1,", "group: 'none', sort: 'manual', dir: 1,")
+t("group: 'none', sort: 'date', dir: 1,", "group: 'none', sort: (localStorage.getItem('socialos-ordem') || 'date'), dir: (+localStorage.getItem('socialos-dir') || 1),")
 
 # Data e horário na lista: a data muda a cada parte digitada (dia, mês, ano), e redesenhar a lista a cada uma
 # tirava o foco do campo no meio da digitação. Agora grava na hora e só redesenha quando o campo perde o foco.
@@ -267,14 +267,27 @@ JS3 = """
   function aviso(w) {
     let a = w.parentNode.querySelector(':scope > .lordem');
     if (!a) { a = document.createElement('div'); a.className = 'lordem'; w.parentNode.insertBefore(a, w.parentNode.querySelector(':scope > .lrolo') || w); }
-    const manual = ui.list.sort === 'manual';
-    const txt = manual ? 'Arraste pela alça ⋮⋮, à esquerda da linha, para mudar a ordem.' : 'A lista está ordenada por uma coluna. Para arrastar, volte à ordem arrastada.';
-    if (a.dataset.m !== String(manual)) {
-      a.dataset.m = String(manual);
-      a.innerHTML = '<span>' + txt + '</span>' + (manual ? '' : '<button type="button">Voltar à ordem arrastada</button>');
-      const b = a.querySelector('button'); if (b) b.onclick = () => { ui.list.sort = 'manual'; ui.list.dir = 1; renderListBody(); };
+    const manual = ui.list.sort === 'manual', data = ui.list.sort === 'date';
+    const txt = manual ? 'Ordem arrastada: arraste pela alça ⋮⋮, à esquerda da linha.'
+      : data ? 'Ordenada pela data: ' + (ui.list.dir > 0 ? 'a mais próxima primeiro' : 'a mais distante primeiro') + '. Clique em Data para inverter.'
+      : 'A lista está ordenada por uma coluna.';
+    const chave = ui.list.sort + ui.list.dir;
+    if (a.dataset.m !== chave) {
+      a.dataset.m = chave;
+      a.innerHTML = '<span>' + txt + '</span>' + (manual ? '<button type="button" data-o="date">Ordenar pela data</button>' : '<button type="button" data-o="manual">Usar a ordem arrastada</button>');
+      const b = a.querySelector('button'); b.onclick = () => { ui.list.sort = b.dataset.o; ui.list.dir = 1; renderListBody(); };
     }
   }
+  // a ordem escolhida fica guardada neste navegador
+  setInterval(() => { if (typeof ui !== 'undefined' && ui.list) { localStorage.setItem('socialos-ordem', ui.list.sort); localStorage.setItem('socialos-dir', String(ui.list.dir)); } }, 1000);
+  // clicar no cabeçalho Data ordena direto (o 1º clique põe pela data; o seguinte inverte)
+  document.addEventListener('click', e => {
+    const h = e.target.closest && e.target.closest('.lh[data-k="date"]');
+    if (!h || e.target.closest('.lh-resize') || ui.resizing) return;
+    e.preventDefault(); e.stopPropagation();
+    if (ui.list.sort === 'date') ui.list.dir *= -1; else { ui.list.sort = 'date'; ui.list.dir = 1; }
+    renderListBody();
+  }, true);
   new MutationObserver(() => {
     const manual = typeof ui !== 'undefined' && ui.list && ui.list.sort === 'manual';
     document.querySelectorAll('.lrow[data-id]').forEach(r => { if (manual) ligarLinha(r); else r.querySelector(':scope > .lalca')?.remove(); });
