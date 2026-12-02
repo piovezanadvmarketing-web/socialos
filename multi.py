@@ -475,3 +475,17 @@ i = s.rindex('</body>')
 s = s[:i] + '<script>\n' + open('refs_eventos.js', encoding='utf-8').read() + '\n</script>\n' + s[i:]
 open('base.html', 'w', encoding='utf-8').write(s)
 print('aba de referências posta')
+
+# Stories sem legenda e sem hashtags (Samuel, 02/12/2026): story não leva legenda nem hashtag,
+# então a página de um item que é SÓ story esconde as duas caixas (e o botão de copiar legenda).
+# Se o item tiver outro formato junto (Reels, Carrossel…), as caixas continuam.
+s = open('base.html', encoding='utf-8').read()
+def t2(a, b):
+    global s
+    assert s.count(a) == 1, (a[:70], s.count(a)); s = s.replace(a, b)
+t2("""      <section class="sec"><div class="sec-head"><h3>Legenda</h3>""",
+   """      ${fmts(p).every(f => f === 'Stories') ? '' : `<section class="sec"><div class="sec-head"><h3>Legenda</h3>""")
+t2("""        <textarea class="ta sm" data-f="hashtags" placeholder="#socialmedia #marketingdigital">${esc(p.hashtags)}</textarea></section>""",
+   """        <textarea class="ta sm" data-f="hashtags" placeholder="#socialmedia #marketingdigital">${esc(p.hashtags)}</textarea></section>`}""")
+open('base.html', 'w', encoding='utf-8').write(s)
+print('stories sem legenda e hashtags')

@@ -2511,10 +2511,10 @@ function renderPost() {
         <div class="prop"><span class="prop-l">${icon('calendar', 14)} Data</span><div class="prop-v"><input type="date" data-f="date" value="${p.date}">${isLate(p) ? '<span class="date late">atrasado</span>' : ''}</div></div>
         <div class="prop"><span class="prop-l">${icon('clock', 14)} Horário</span><div class="prop-v"><input type="time" data-f="time" value="${p.time}"></div></div>
       </div>
-      <section class="sec"><div class="sec-head"><h3>Legenda</h3><span class="counter" id="cap-count"></span><button class="btn sm" data-act="copy-caption">${icon('copy', 13)} Copiar legenda + hashtags</button></div>
+      ${fmts(p).every(f => f === 'Stories') ? '' : `<section class="sec"><div class="sec-head"><h3>Legenda</h3><span class="counter" id="cap-count"></span><button class="btn sm" data-act="copy-caption">${icon('copy', 13)} Copiar legenda + hashtags</button></div>
         <textarea class="ta" data-f="caption" placeholder="Escreva a legenda do post…">${esc(p.caption)}</textarea></section>
       <section class="sec"><div class="sec-head"><h3>Hashtags</h3><span class="counter" id="tag-count"></span></div>
-        <textarea class="ta sm" data-f="hashtags" placeholder="#socialmedia #marketingdigital">${esc(p.hashtags)}</textarea></section>
+        <textarea class="ta sm" data-f="hashtags" placeholder="#socialmedia #marketingdigital">${esc(p.hashtags)}</textarea></section>`}
       <section class="sec"><div class="sec-head"><h3>Roteiro & notas</h3><span class="counter"></span><button class="btn sm" data-act="post-apply-tpl">${icon('template', 13)} Aplicar template</button></div>
         <div id="post-editor"></div></section>
     </div></aside></div>`;
