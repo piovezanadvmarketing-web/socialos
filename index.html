@@ -2535,7 +2535,12 @@ function onPostField(p, el) {
   const f = el.dataset.f; p[f] = el.value; touch(p);
   if (f === 'network') { const fm = NETWORKS[p.network].formats; if (!fm.includes(p.format)) p.format = fm[0]; save(); renderPost(); renderMain(); return; }
   if (f === 'status') { p.order = nextOrder(p.status); save(); renderPost(); renderMain(); renderSidebar(); return; }
-  if (f === 'date') { save(); renderPost(); renderMain(); renderSidebar(); return; }
+  if (f === 'date') {
+    if (p.date && +p.date.slice(0, 4) < 1900) return; // ainda digitando o ano
+    save();
+    if (document.activeElement === el) { if (!el.dataset.espera) { el.dataset.espera = '1'; el.addEventListener('blur', () => { delete el.dataset.espera; renderPost(); renderMain(); renderSidebar(); }, { once: true }); } return; }
+    renderPost(); renderMain(); renderSidebar(); return;
+  }
   if (f === 'caption' || f === 'hashtags') { autosize(el); updateCounters(p); save(); return; }
   if (f === 'format') { $('.peek .crumb').innerHTML = `${netBadge(p.network)} ${NETWORKS[p.network].name} · ${esc(p.format)}`; }
   save(); renderMainSoon();

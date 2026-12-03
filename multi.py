@@ -489,3 +489,18 @@ t2("""        <textarea class="ta sm" data-f="hashtags" placeholder="#socialmedi
    """        <textarea class="ta sm" data-f="hashtags" placeholder="#socialmedia #marketingdigital">${esc(p.hashtags)}</textarea></section>`}""")
 open('base.html', 'w', encoding='utf-8').write(s)
 print('stories sem legenda e hashtags')
+
+# Data no painel do post (Samuel, 03/12/2026): ao digitar a data, cada parte (dia, mês, 1º dígito do ano) disparava
+# 'change', que salvava e redesenhava o painel inteiro; a caixa era recriada no meio da digitação e o ano ficava "0009".
+# Agora, enquanto o campo está em foco, só guarda o valor; o painel se redesenha quando o campo perde o foco
+# (mesma regra que a Lista ganhou em 02/12). Ano com menos de 4 dígitos significativos (antes de 1900) não é salvo.
+s = open('base.html', encoding='utf-8').read()
+t2("  if (f === 'date') { save(); renderPost(); renderMain(); renderSidebar(); return; }",
+   "  if (f === 'date') {\n"
+   "    if (p.date && +p.date.slice(0, 4) < 1900) return; // ainda digitando o ano\n"
+   "    save();\n"
+   "    if (document.activeElement === el) { if (!el.dataset.espera) { el.dataset.espera = '1'; el.addEventListener('blur', () => { delete el.dataset.espera; renderPost(); renderMain(); renderSidebar(); }, { once: true }); } return; }\n"
+   "    renderPost(); renderMain(); renderSidebar(); return;\n"
+   "  }")
+open('base.html', 'w', encoding='utf-8').write(s)
+print('data do painel sem redesenhar no meio da digitação')
