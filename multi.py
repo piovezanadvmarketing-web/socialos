@@ -504,3 +504,24 @@ t2("  if (f === 'date') { save(); renderPost(); renderMain(); renderSidebar(); r
    "  }")
 open('base.html', 'w', encoding='utf-8').write(s)
 print('data do painel sem redesenhar no meio da digitação')
+
+# Agrupar por semana na Lista (pedido da equipe pelo Samuel, 04/12/2026): ao lado de "Agrupar por mês".
+# A semana vai de domingo a sábado, como o Calendário e o "esta semana" do início. Rótulo "Semana de 29/11 a 05/12/2026";
+# se a semana atravessa o ano, as duas datas levam o ano. Ordem cronológica, "Sem data" no fim, como no mês.
+s = open('base.html', encoding='utf-8').read()
+t2("""  const sc = getListCol(g);
+  if (sc?.custom && sc.type === 'select') return""",
+   """  if (g === 'week') {
+    const ini = iso => { const [y, mo, d] = iso.split('-').map(Number); const x = new Date(y, mo - 1, d); return toISO(addDays(x, -x.getDay())); };
+    const rot = k => { const [y, mo, d] = k.split('-').map(Number); const a = new Date(y, mo - 1, d), b = addDays(a, 6);
+      const dm = x => `${pad(x.getDate())}/${pad(x.getMonth() + 1)}`;
+      return `Semana de ${dm(a)}${a.getFullYear() !== b.getFullYear() ? '/' + a.getFullYear() : ''} a ${dm(b)}/${b.getFullYear()}`; };
+    const m = {}; posts.forEach(p => { (m[/^\\d{4}-\\d{2}-\\d{2}/.test(p.date || '') ? ini(p.date.slice(0, 10)) : ''] ||= []).push(p); });
+    return Object.keys(m).sort((a, b) => (!a ? 1 : !b ? -1 : a.localeCompare(b))).map(k => ({ key: k || 'none', label: k ? rot(k) : 'Sem data', color: k ? 'var(--accent)' : '#8A7F68', preset: '', items: m[k] }));
+  }
+  const sc = getListCol(g);
+  if (sc?.custom && sc.type === 'select') return""")
+t2("['month', 'Agrupar por mês'], ...customCols()",
+   "['month', 'Agrupar por mês'], ['week', 'Agrupar por semana'], ...customCols()")
+open('base.html', 'w', encoding='utf-8').write(s)
+print('agrupar por semana')
